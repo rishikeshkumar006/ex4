@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>KCET Learning - Quiz App</title>
+
+    <!-- jQuery CDN -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+        }
+
+        .quiz-container {
+            width: 450px;
+            margin: 60px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        .timer {
+            text-align: right;
+            font-weight: bold;
+            color: red;
+        }
+
+        .question {
+            margin: 20px 0;
+            font-size: 18px;
+        }
+
+        .options label {
+            display: block;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+
+        button {
+            padding: 8px 16px;
+            margin: 10px 5px;
+            border: none;
+            border-radius: 4px;
+            background: #3498db;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: #bdc3c7;
+        }
+
+        .error {
+            color: red;
+            margin-top: 10px;
+        }
+
+        .result {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <h2>KCET Learning Quiz</h2>
+
+    <div class="timer">Time Left: <span id="time">60</span> sec</div>
+
+    <div id="quiz-box">
+        <div class="question"></div>
+        <div class="options"></div>
+        <div class="error"></div>
+
+        <div style="text-align:center">
+            <button id="prevBtn">Previous</button>
+            <button id="nextBtn">Next</button>
+        </div>
+    </div>
+
+    <div id="result-box" class="result" style="display:none"></div>
+</div>
+
+<script>
+$(document).ready(function () {
+
+    // Quiz Data
+    const questions = [
+        {
+            q: "What is the capital of Karnataka?",
+            options: ["Mysuru", "Bengaluru", "Hubli", "Mangaluru"],
+            answer: 1
+        },
+        {
+            q: "Which language is mainly used in KCET?",
+            options: ["Hindi", "English", "Kannada", "Tamil"],
+            answer: 2
+        },
+        {
+            q: "jQuery is a ______ library?",
+            options: ["CSS", "JavaScript", "Python", "Java"],
+            answer: 1
+        }
+    ];
+
+    let currentIndex = 0;
+    let userAnswers = [];
+    let timeLeft = 60;
+    let timer;
+
+    // Load Question
+    function loadQuestion(index) {
+        $(".error").text("");
+        let q = questions[index];
+
+        $(".question").fadeOut(200, function () {
+            $(this).text(`Q${index + 1}. ${q.q}`).fadeIn(200);
+        });
+
+        $(".options").fadeOut(200, function () {
+            $(this).empty();
+            $.each(q.options, function (i, opt) {
+                let checked = userAnswers[index] === i ? "checked" : "";
+                $(".options").append(`
+                    <label>
+                        <input type="radio" name="option" value="${i}" ${checked}>
+                        ${opt}
+                    </label>
+                `);
+            });
+            $(this).fadeIn(200);
+        });
+
+        $("#prevBtn").prop("disabled", index === 0);
+        $("#nextBtn").text(index === questions.length - 1 ? "Submit" : "Next");
+    }
+
+    // Timer
+    function startTimer() {
+        timer = setInterval(function () {
+            timeLeft--;
+            $("#time").text(timeLeft);
+
+            if (timeLeft === 0) {
+                clearInterval(timer);
+                showResult();
+            }
+        }, 1000);
+    }
+
+    // Next Button
+    $("#nextBtn").click(function () {
+        let selected = $("input[name='option']:checked").val();
+
+        if (selected === undefined) {
+            $(".error").text("Please select an answer!");
+            return;
+        }
+
+        userAnswers[currentIndex] = parseInt(selected);
+
+        if (currentIndex < questions.length - 1) {
+            currentIndex++;
+            loadQuestion(currentIndex);
+        } else {
+            clearInterval(timer);
+            showResult();
+        }
+    });
+
+    // Previous Button
+    $("#prevBtn").click(function () {
+        currentIndex--;
+        loadQuestion(currentIndex);
+    });
+
+    // Show Result
+    function showResult() {
+        let score = 0;
+
+        $.each(questions, function (i, q) {
+            if (userAnswers[i] === q.answer) {
+                score++;
+            }
+        });
+
+        $("#quiz-box").hide();
+        $("#result-box").html(`
+            <h2>Quiz Completed!</h2>
+            <p>Correct Answers: <strong>${score}</strong> / ${questions.length}</p>
+            <button id="restartBtn">Restart Quiz</button>
+        `).show();
+    }
+
+    // Restart
+    $(document).on("click", "#restartBtn", function () {
+        currentIndex = 0;
+        userAnswers = [];
+        timeLeft = 60;
+        $("#time").text(timeLeft);
+        $("#result-box").hide();
+        $("#quiz-box").show();
+        loadQuestion(currentIndex);
+        startTimer();
+    });
+
+    // Initialize
+    loadQuestion(currentIndex);
+    startTimer();
+});
+</script>
+
+</body>
+</html>
